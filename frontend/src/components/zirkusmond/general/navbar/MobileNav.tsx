@@ -61,9 +61,9 @@ export default function MobileNav({ items }: MobileNavProps) {
                 <SheetClose key={item.href} asChild>
                   <a
                     href={item.href}
-                    className="text-xl sm:text-2xl text-primary flex items-center gap-3"
+                    className="text-4xl sm:text-xl text-primary flex items-center gap-3"
                   >
-                    <Icon className="size-6 sm:size-7" />
+                    <Icon className="size-8 sm:size-7" />
                     {t(item.labelKey)}
                   </a>
                 </SheetClose>

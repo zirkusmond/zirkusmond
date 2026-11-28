@@ -32,7 +32,7 @@ export default function DesktopNav({ items }: DesktopNavProps) {
                 <NavigationMenuLink asChild className={linkClassName}>
                   {item.external ? (
                     <a href={item.href} className="flex items-center gap-2">
-                      <Icon className="size-5" />
+                      <Icon className="size-6" />
                       {t(item.labelKey)}
                     </a>
                   ) : (

@@ -1,4 +1,4 @@
-import { Drama, Info, Mail } from "lucide-react";
+import { Compass, Drama, Info, Mail } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export interface NavItem {
@@ -13,4 +13,10 @@ export const NAV_ITEMS: NavItem[] = [
   { labelKey: "nav_events", href: "/shows", icon: Drama },
   { labelKey: "nav_about", href: "/about", icon: Info },
   { labelKey: "nav_contact", href: "/contact", icon: Mail },
+  {
+    labelKey: "nav_mondquest",
+    href: "https://mondquest.zirkusmond.de",
+    icon: Compass,
+    external: true,
+  },
 ];
