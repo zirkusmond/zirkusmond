@@ -22,6 +22,10 @@ SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_SAMESITE = "Lax"
+# __Host- prefix: browsers reject these cookies if set with a Domain attribute, so a sibling
+# subdomain (e.g. monditos.zirkusmond.de) cannot overwrite them ("cookie tossing").
+SESSION_COOKIE_NAME = "__Host-sessionid"
+CSRF_COOKIE_NAME = "__Host-csrftoken"
 
 PAYMENT_USES_SSL = True
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://zirkusmond.de")

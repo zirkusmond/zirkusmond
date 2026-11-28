@@ -79,15 +79,16 @@ export const fetchJson = async <T>(
   return keysToCamelCase<T>(data);
 };
 
+// Staging/production use the `__Host-` prefixed name (immune to cookie tossing from
+// subdomains); local/e2e run over plain http, where `__Host-` cookies can't be set.
+const CSRF_COOKIE_NAMES = ["__Host-csrftoken", "csrftoken"];
+
 const getCsrfToken = (): string | null => {
   if (typeof document === "undefined") return null;
-  const name = "csrftoken";
-  const cookies = document.cookie.split(";");
-  for (const cookie of cookies) {
-    const trimmed = cookie.trim();
-    if (trimmed.startsWith(name + "=")) {
-      return trimmed.substring(name.length + 1);
-    }
+  const cookies = document.cookie.split(";").map((cookie) => cookie.trim());
+  for (const name of CSRF_COOKIE_NAMES) {
+    const match = cookies.find((cookie) => cookie.startsWith(name + "="));
+    if (match) return match.substring(name.length + 1);
   }
   return null;
 };
