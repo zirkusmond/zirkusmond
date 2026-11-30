@@ -53,15 +53,28 @@ def get_show_stats(request: Request, show_id: int) -> Response:
             "id": event.id,
             "time_and_date": event.date_str(),
             "reservation_capacity": event.reservation_capacity,
-            "reserved_tickets": getattr(event, "annotated_reservation_count", 0),
+            "sold_tickets": getattr(event, "sold_tickets", 0),
+            "guest_list_tickets": getattr(event, "guest_list_tickets", 0),
+            "guest_list_allowance": event.guest_list_allowance,
+            "reduced_tickets": getattr(event, "reduced_tickets", 0),
+            "reduced_ticket_allowance": event.reduced_ticket_allowance,
+            "total_tickets": getattr(event, "annotated_reservation_count", 0),
             "revenue": getattr(event, "total_revenue", None) or 0,
         }
         for event in events
     ]
 
+    def total(key: str) -> int:
+        return sum(event[key] for event in event_data)
+
     totals = {
-        "reservation_capacity": sum(event["reservation_capacity"] for event in event_data),
-        "reserved_tickets": sum(event["reserved_tickets"] for event in event_data),
+        "reservation_capacity": total("reservation_capacity"),
+        "sold_tickets": total("sold_tickets"),
+        "guest_list_tickets": total("guest_list_tickets"),
+        "guest_list_allowance": total("guest_list_allowance"),
+        "reduced_tickets": total("reduced_tickets"),
+        "reduced_ticket_allowance": total("reduced_ticket_allowance"),
+        "total_tickets": total("total_tickets"),
         "revenue": sum((event["revenue"] for event in event_data), Decimal("0")),
     }
 

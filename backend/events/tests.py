@@ -98,6 +98,106 @@ def make_payment(
 
 
 # ---------------------------------------------------------------------------
+# Event stats (sold / reduced / guest list / total)
+# ---------------------------------------------------------------------------
+
+
+class WithEventStatsTest(TestCase):
+    def setUp(self) -> None:
+        self.show = make_show()
+        self.event = make_event(self.show)
+
+    def _stats(self, event: Event | None = None) -> Event:
+        from events.stats import with_event_stats
+
+        return with_event_stats(Event.objects.all()).get(pk=(event or self.event).pk)
+
+    def _reservation(self, guests: int = 0, **kwargs: Any) -> Reservation:
+        reservation = make_reservation(self.event, **kwargs)
+        for i in range(guests):
+            Guest.objects.create(reservation=reservation, first_name=f"G{i}", last_name="X")
+        return reservation
+
+    def _assert_counts(self, *, sold: int, reduced: int, guest_list: int) -> None:
+        event = self._stats()
+        self.assertEqual(
+            (event.sold_tickets, event.reduced_tickets, event.guest_list_tickets),
+            (sold, reduced, guest_list),
+        )
+        self.assertEqual(event.annotated_reservation_count, sold + reduced + guest_list)
+        # The un-annotated fallback (used by sold_out) agrees with the annotation.
+        self.assertEqual(
+            Event.objects.get(pk=self.event.pk).reservation_count(), sold + reduced + guest_list
+        )
+
+    def test_empty_event_is_all_zero(self) -> None:
+        self._assert_counts(sold=0, reduced=0, guest_list=0)
+
+    def test_categories_count_purchaser_plus_guests(self) -> None:
+        make_payment(self._reservation(guests=1))
+        make_payment(self._reservation(guests=2, reduced_ticket=True))
+        self._reservation(guests=3, free_entrance=True)
+        self._assert_counts(sold=2, reduced=3, guest_list=4)
+
+    def test_unpaid_reservations_are_not_counted(self) -> None:
+        for status in (
+            Payment.Status.PENDING,
+            Payment.Status.FAILED,
+            Payment.Status.ABANDONED,
+            Payment.Status.REFUNDED,
+        ):
+            make_payment(self._reservation(guests=1), status=status)
+            make_payment(self._reservation(guests=1, reduced_ticket=True), status=status)
+        self._reservation(guests=1)  # no payment at all
+        self._assert_counts(sold=0, reduced=0, guest_list=0)
+
+    def test_retried_payment_counts_reservation_once(self) -> None:
+        reservation = self._reservation(guests=1)
+        make_payment(reservation, status=Payment.Status.FAILED)
+        make_payment(reservation)
+        make_payment(reservation)
+        self._assert_counts(sold=2, reduced=0, guest_list=0)
+
+    def test_paid_guest_list_counts_once_as_guest_list(self) -> None:
+        make_payment(self._reservation(guests=1, free_entrance=True))
+        self._assert_counts(sold=0, reduced=0, guest_list=2)
+
+    def test_guest_list_with_reduced_flag_counts_once_as_guest_list(self) -> None:
+        self._reservation(free_entrance=True, reduced_ticket=True)
+        make_payment(self._reservation(free_entrance=True, reduced_ticket=True))
+        self._assert_counts(sold=0, reduced=0, guest_list=2)
+
+    def test_counts_are_per_event(self) -> None:
+        other_event = make_event(self.show, offset_days=8)
+        make_payment(make_reservation(other_event))
+        make_payment(make_reservation(other_event, reduced_ticket=True))
+        make_reservation(other_event, free_entrance=True)
+        self._assert_counts(sold=0, reduced=0, guest_list=0)
+        other = self._stats(other_event)
+        self.assertEqual(other.annotated_reservation_count, 3)
+
+    def test_revenue_only_from_completed_payments(self) -> None:
+        make_payment(self._reservation(), total=20)
+        make_payment(self._reservation(reduced_ticket=True), total=10)
+        make_payment(self._reservation(), total=99, status=Payment.Status.PENDING)
+        self._reservation(free_entrance=True)
+        self.assertEqual(self._stats().total_revenue, Decimal("30"))
+
+    def test_event_admin_reserved_tickets_includes_guest_list(self) -> None:
+        from events.admin import EventAdmin
+
+        self.event.reservation_capacity = 10
+        self.event.save()
+        make_payment(self._reservation())
+        self._reservation(guests=1, free_entrance=True)
+
+        request = RequestFactory().get("/")
+        request.user = User.objects.create_superuser("admin", "admin@example.com", "pw")
+        event = EventAdmin(Event, AdminSite()).get_queryset(request).get(pk=self.event.pk)
+        self.assertEqual(event.reserved_tickets(), "3/10")
+
+
+# ---------------------------------------------------------------------------
 # Event model
 # ---------------------------------------------------------------------------
 
@@ -181,6 +281,22 @@ class EventModelTest(TestCase):
         make_payment(reservation)
         Guest.objects.create(reservation=reservation, first_name="G", last_name="H")
         self.assertEqual(self.event.reservation_count(), 2)
+
+    def test_reservation_count_includes_guest_list_without_payment(self) -> None:
+        reservation = make_reservation(self.event, free_entrance=True)
+        Guest.objects.create(reservation=reservation, first_name="G", last_name="H")
+        self.assertEqual(self.event.reservation_count(), 2)
+
+    def test_reservation_count_does_not_double_count_paid_guest_list(self) -> None:
+        reservation = make_reservation(self.event, free_entrance=True)
+        make_payment(reservation)
+        self.assertEqual(self.event.reservation_count(), 1)
+
+    def test_guest_list_counts_toward_sold_out(self) -> None:
+        event = make_event(self.show, capacity=1)
+        make_payment(make_reservation(event))
+        make_reservation(event, free_entrance=True)
+        self.assertTrue(event.sold_out())
 
     def test_reserved_tickets_display_format(self) -> None:
         reservation = make_reservation(self.event)

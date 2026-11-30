@@ -27,6 +27,7 @@ from unfold.admin import ModelAdmin
 from unfold.widgets import UnfoldAdminEmailInputWidget
 
 from events.models import Event
+from events.stats import with_event_stats
 from reservations.models import Guest, Payment
 
 from .models import PastShow, Show, UnscheduledShow, UpcomingShow
@@ -230,38 +231,7 @@ class ShowAdmin(ModelAdmin):
             .values("total_guests")[:1]
         )
 
-        event_reservations = (
-            Payment.objects.filter(
-                reservation__event=OuterRef("pk"),
-                status=Payment.Status.COMPLETED,
-            )
-            .values("reservation__event")
-            .annotate(count=Count("reservation", distinct=True))
-            .values("count")
-        )
-
-        event_guests = (
-            Guest.objects.filter(
-                reservation__event=OuterRef("pk"),
-                reservation__payment__status=Payment.Status.COMPLETED,
-            )
-            .values("reservation__event")
-            .annotate(count=Count("pk", distinct=True))
-            .values("count")
-        )
-
-        events_queryset = Event.objects.order_by("admission").annotate(
-            annotated_reservation_count=Coalesce(
-                Subquery(event_reservations, output_field=IntegerField()),
-                Value(0),
-                output_field=IntegerField(),
-            )
-            + Coalesce(
-                Subquery(event_guests, output_field=IntegerField()),
-                Value(0),
-                output_field=IntegerField(),
-            )
-        )
+        events_queryset = with_event_stats(Event.objects.order_by("admission"))
 
         queryset = queryset.prefetch_related(Prefetch("events", queryset=events_queryset)).annotate(
             next_event_begin=Min("events__begin"),

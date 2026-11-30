@@ -440,6 +440,30 @@ class SiteViewsTest(TestCase):
 # ---------------------------------------------------------------------------
 
 
+class ShowAdminQuerysetTest(TestCase):
+    def _admin_show(self, show: Show) -> Show:
+        from django.contrib.admin import AdminSite
+        from django.test import RequestFactory
+
+        from shows.admin import ShowAdmin
+
+        request = RequestFactory().get("/")
+        return ShowAdmin(Show, AdminSite()).get_queryset(request).get(pk=show.pk)
+
+    def test_prefetched_events_count_guest_list_toward_sold_out(self) -> None:
+        show = make_show()
+        event = make_event(show)
+        Event.objects.filter(pk=event.pk).update(reservation_capacity=1)
+        make_payment(make_reservation(event))
+        make_reservation(event, free_entrance=True)
+
+        admin_show = self._admin_show(show)
+        with self.assertNumQueries(0):
+            (prefetched,) = admin_show.events.all()
+            self.assertEqual(prefetched.annotated_reservation_count, 2)
+            self.assertTrue(admin_show.sold_out())
+
+
 class GetShowStatsViewTest(TestCase):
     def setUp(self) -> None:
         self.show = make_show(title="Stats Show")
@@ -486,7 +510,12 @@ class GetShowStatsViewTest(TestCase):
                 "events": [],
                 "totals": {
                     "reservation_capacity": 0,
-                    "reserved_tickets": 0,
+                    "sold_tickets": 0,
+                    "guest_list_tickets": 0,
+                    "guest_list_allowance": 0,
+                    "reduced_tickets": 0,
+                    "reduced_ticket_allowance": 0,
+                    "total_tickets": 0,
                     "revenue": 0.0,
                 },
             },
@@ -522,21 +551,81 @@ class GetShowStatsViewTest(TestCase):
 
         past_stats, future_stats = data["events"]
         self.assertEqual(past_stats["reservation_capacity"], 150)
-        self.assertEqual(past_stats["reserved_tickets"], 3)
+        self.assertEqual(past_stats["sold_tickets"], 3)
+        self.assertEqual(past_stats["total_tickets"], 3)
         self.assertEqual(past_stats["revenue"], 50.0)
 
         self.assertEqual(future_stats["reservation_capacity"], 150)
-        self.assertEqual(future_stats["reserved_tickets"], 0)
+        self.assertEqual(future_stats["sold_tickets"], 0)
+        self.assertEqual(future_stats["total_tickets"], 0)
         self.assertEqual(future_stats["revenue"], 0)
 
         self.assertEqual(
             data["totals"],
             {
                 "reservation_capacity": 300,
-                "reserved_tickets": 3,
+                "sold_tickets": 3,
+                "guest_list_tickets": 0,
+                "guest_list_allowance": 20,
+                "reduced_tickets": 0,
+                "reduced_ticket_allowance": 40,
+                "total_tickets": 3,
                 "revenue": 50.0,
             },
         )
+
+    def test_counts_guest_list_and_reduced_tickets(self) -> None:
+        event = make_event(self.show)
+        event.guest_list_allowance = 5
+        event.reduced_ticket_allowance = 8
+        event.save()
+        other_event = make_event(self.show, offset_days=8)
+
+        # Guest list: free, no payment; purchaser + 1 guest = 2 tickets.
+        guest_list = make_reservation(event, free_entrance=True)
+        Guest.objects.create(reservation=guest_list, first_name="Plus", last_name="One")
+
+        # Reduced, paid: purchaser + 2 guests = 3 tickets.
+        reduced = make_reservation(event, reduced_ticket=True)
+        for i in range(2):
+            Guest.objects.create(reservation=reduced, first_name=f"G{i}", last_name="R")
+        make_payment(reduced, total=Decimal("30.00"))
+
+        # Reduced but unpaid / abandoned: not counted.
+        make_payment(make_reservation(event, reduced_ticket=True), status=Payment.Status.PENDING)
+        make_payment(make_reservation(event, reduced_ticket=True), status=Payment.Status.ABANDONED)
+
+        # Regular paid reservation: counted in neither.
+        make_payment(make_reservation(event))
+
+        # Another event's guest list does not leak.
+        make_reservation(other_event, free_entrance=True)
+
+        data = self.get_stats(token=self.token).json()
+        event_stats, other_stats = data["events"]
+
+        self.assertEqual(event_stats["guest_list_tickets"], 2)
+        self.assertEqual(event_stats["guest_list_allowance"], 5)
+        self.assertEqual(event_stats["reduced_tickets"], 3)
+        self.assertEqual(event_stats["reduced_ticket_allowance"], 8)
+        # Regular paid tickets only; reduced and guest list have their own columns.
+        self.assertEqual(event_stats["sold_tickets"], 1)
+        # 1 sold + 3 reduced + 2 guest list.
+        self.assertEqual(event_stats["total_tickets"], 6)
+        self.assertEqual(other_stats["guest_list_tickets"], 1)
+        self.assertEqual(other_stats["reduced_tickets"], 0)
+
+        self.assertEqual(data["totals"]["guest_list_tickets"], 3)
+        self.assertEqual(data["totals"]["guest_list_allowance"], 15)
+        self.assertEqual(data["totals"]["reduced_tickets"], 3)
+        self.assertEqual(data["totals"]["reduced_ticket_allowance"], 28)
+        self.assertEqual(data["totals"]["sold_tickets"], 1)
+        self.assertEqual(data["totals"]["total_tickets"], 7)
+        for stats in [*data["events"], data["totals"]]:
+            self.assertEqual(
+                stats["total_tickets"],
+                stats["sold_tickets"] + stats["reduced_tickets"] + stats["guest_list_tickets"],
+            )
 
 
 # ---------------------------------------------------------------------------
