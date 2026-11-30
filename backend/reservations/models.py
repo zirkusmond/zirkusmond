@@ -15,6 +15,8 @@ class Reservation(models.Model):
     last_name = models.CharField(max_length=25)
     email = models.EmailField()
     checked_in = models.BooleanField(default=False)
+    reduced_ticket = models.BooleanField(default=False)  # reduced ticket price
+    free_entrance = models.BooleanField(default=False)  # Guest list
 
     @admin.display
     def ticket_count(self) -> int:
@@ -43,3 +45,8 @@ class Guest(models.Model):
 
 
 from reservations.payments.models import Payment  # noqa: E402, F401
+
+
+def counted_reservation_q() -> models.Q:
+    """Reservations that take seats: paid ones, plus free guest-list ones."""
+    return models.Q(payment__status=Payment.Status.COMPLETED) | models.Q(free_entrance=True)

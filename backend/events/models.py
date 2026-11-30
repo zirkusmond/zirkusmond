@@ -16,6 +16,8 @@ class Event(models.Model):
     begin = models.DateTimeField("Show Begins")
     reservation_capacity = models.PositiveIntegerField(default=300)
     open_for_reservation = models.BooleanField(default=True)
+    guest_list_allowance = models.PositiveIntegerField(default=10)
+    reduced_ticket_allowance = models.PositiveIntegerField(default=20)
 
     class Meta:
         ordering = ["admission"]
@@ -68,13 +70,11 @@ class Event(models.Model):
 
         from django.db.models import Count
 
-        from reservations.models import Payment
+        from reservations.models import counted_reservation_q
 
-        result = Payment.objects.filter(
-            reservation__event=self, status=Payment.Status.COMPLETED
-        ).aggregate(
-            reservations=Count("reservation", distinct=True),
-            guests=Count("reservation__guests", distinct=True),
+        result = self.reservations.filter(counted_reservation_q()).aggregate(
+            reservations=Count("pk", distinct=True),
+            guests=Count("guests", distinct=True),
         )
         return (result["reservations"] or 0) + (result["guests"] or 0)
 

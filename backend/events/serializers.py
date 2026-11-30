@@ -19,4 +19,6 @@ class EventSerializer(ModelSerializer):
             "reservation_capacity",
             "reservation_open",
             "sold_out",
+            "guest_list_allowance",
+            "reduced_ticket_allowance",
         ]

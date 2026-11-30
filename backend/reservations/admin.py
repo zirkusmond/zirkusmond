@@ -56,7 +56,15 @@ class ReservationAdmin(ModelAdmin):
     actions = ["resend_confirmation_mail"]
     search_fields = ["first_name", "last_name", "email"]
     ordering = ["-event__begin"]
-    fields = ["event", "first_name", "last_name", "email", "checked_in"]
+    fields = [
+        "event",
+        "first_name",
+        "last_name",
+        "email",
+        "checked_in",
+        "free_entrance",
+        "reduced_ticket",
+    ]
     date_hierarchy = "event__begin"
 
     # Resend confirmation email if event date is changed
