@@ -4,6 +4,8 @@ from io import BytesIO
 from unittest.mock import patch
 
 import stripe
+from anymail.exceptions import AnymailAPIError, AnymailRecipientsRefused
+from celery.exceptions import Retry
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -495,3 +497,73 @@ class PaymentSignalsTest(TestCase):
         # Email should be sent immediately in eager mode
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("Refunded", mail.outbox[0].subject)
+
+
+class EmailTaskRetryTest(TestCase):
+    """Email tasks retry every 5 minutes (max 5 times) on Anymail API errors, e.g. a Brevo 503."""
+
+    def setUp(self):
+        show = Show.objects.create(
+            title="Test Show",
+            description="",
+            cast="",
+            card_image=make_image(),
+            banner_image=make_banner_image(),
+            base_ticket_price=15,
+        )
+        base = timezone.now() + timedelta(days=7)
+        event = Event.objects.create(
+            show=show,
+            admission=base.replace(hour=19, minute=0, second=0, microsecond=0),
+            begin=base.replace(hour=20, minute=0, second=0, microsecond=0),
+            reservation_capacity=150,
+            open_for_reservation=True,
+        )
+        reservation = Reservation.objects.create(
+            event=event, first_name="Test", last_name="User", email="test@example.com"
+        )
+        rid = str(reservation.id)
+        self.tasks = [
+            (send_confirmation_email, "reservations.emails.send_confirmation_mail", [rid]),
+            (send_refund_email, "reservations.emails.send_refund_mail", [rid]),
+            (
+                send_custom_email,
+                "reservations.emails.send_custom_mail",
+                ["Anna", "anna@example.com", "Hallo", "Body"],
+            ),
+        ]
+
+    def test_retry_settings(self):
+        for task, _, _ in self.tasks:
+            with self.subTest(task=task.name):
+                self.assertEqual(task.max_retries, 5)
+                self.assertEqual(task.default_retry_delay, 300)
+
+    def test_retries_on_anymail_api_error(self):
+        for task, target, args in self.tasks:
+            with (
+                self.subTest(task=task.name),
+                patch(target) as mock_send,
+                patch.object(task, "retry", side_effect=Retry()) as mock_retry,
+            ):
+                error = AnymailAPIError("Brevo API response 503", status_code=503)
+                mock_send.side_effect = error
+
+                with self.assertRaises(Retry):
+                    task(*args)
+
+                mock_retry.assert_called_once_with(exc=error)
+
+    def test_does_not_retry_other_errors(self):
+        for task, target, args in self.tasks:
+            for error in (AnymailRecipientsRefused("refused"), Exception("template bug")):
+                with (
+                    self.subTest(task=task.name, error=type(error).__name__),
+                    patch(target, side_effect=error),
+                    patch.object(task, "retry") as mock_retry,
+                    self.assertLogs("reservations.tasks", level="ERROR"),
+                    self.assertRaises(type(error)),
+                ):
+                    task(*args)
+
+                mock_retry.assert_not_called()

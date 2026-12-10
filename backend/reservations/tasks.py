@@ -2,6 +2,7 @@ import logging
 from datetime import timedelta
 
 import stripe
+from anymail.exceptions import AnymailAPIError
 from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
@@ -28,8 +29,8 @@ def cleanup_abandoned_payments():
     return count
 
 
-@shared_task
-def send_confirmation_email(reservation_id: str):
+@shared_task(bind=True, max_retries=5, default_retry_delay=5 * 60)
+def send_confirmation_email(self, reservation_id: str):
     """Send confirmation email for a completed payment."""
     try:
         reservation = Reservation.objects.get(id=reservation_id)
@@ -37,6 +38,8 @@ def send_confirmation_email(reservation_id: str):
         logger.info("Confirmation email sent for reservation=%s", reservation_id)
     except Reservation.DoesNotExist:
         logger.error("Cannot send confirmation email: reservation %s not found", reservation_id)
+    except AnymailAPIError as exc:
+        raise self.retry(exc=exc)
     except Exception as error:
         logger.error(
             "Failed to send confirmation email for reservation=%s: %s", reservation_id, error
@@ -44,18 +47,20 @@ def send_confirmation_email(reservation_id: str):
         raise
 
 
-@shared_task
-def send_custom_email(name: str, email_address: str, subject: str, body: str):
+@shared_task(bind=True, max_retries=5, default_retry_delay=5 * 60)
+def send_custom_email(self, name: str, email_address: str, subject: str, body: str):
     """Send an admin-composed email to a single reservant."""
     try:
         emails.send_custom_mail(name, email_address, subject, body)
+    except AnymailAPIError as exc:
+        raise self.retry(exc=exc)
     except Exception as error:
         logger.error("Failed to send custom email to %s: %s", email_address, error)
         raise
 
 
-@shared_task
-def send_refund_email(reservation_id: str):
+@shared_task(bind=True, max_retries=5, default_retry_delay=5 * 60)
+def send_refund_email(self, reservation_id: str):
     """Send refund notification email."""
     try:
         reservation = Reservation.objects.get(id=reservation_id)
@@ -63,6 +68,8 @@ def send_refund_email(reservation_id: str):
         logger.info("Refund email sent for reservation=%s", reservation_id)
     except Reservation.DoesNotExist:
         logger.error("Cannot send refund email: reservation %s not found", reservation_id)
+    except AnymailAPIError as exc:
+        raise self.retry(exc=exc)
     except Exception as error:
         logger.error("Failed to send refund email for reservation=%s: %s", reservation_id, error)
         raise
