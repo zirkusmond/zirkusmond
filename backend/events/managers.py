@@ -10,9 +10,9 @@ if TYPE_CHECKING:
 
 class UpcomingEventManager(models.Manager["UpcomingEvent"]):
     def get_queryset(self) -> "QuerySet[UpcomingEvent]":
-        return super().get_queryset().filter(begin__gte=timezone.now()).distinct()
+        return super().get_queryset().filter(begin__gte=timezone.now())
 
 
 class PastEventManager(models.Manager["PastEvent"]):
     def get_queryset(self) -> "QuerySet[PastEvent]":
-        return super().get_queryset().exclude(begin__gte=timezone.now()).distinct()
+        return super().get_queryset().filter(begin__lt=timezone.now())

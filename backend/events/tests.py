@@ -538,6 +538,54 @@ class EventAdminRevenueTest(TestCase):
         self.assertEqual(event.total_revenue, Decimal("20.00"))
 
 
+class EventAdminChangelistTest(TestCase):
+    def setUp(self) -> None:
+        user = User.objects.create_superuser("admin", "admin@example.com", "password")
+        self.client.force_login(user)
+        self.show = make_show()
+
+    def _result_list(self, url: str) -> list[Event]:
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        return list(response.context["cl"].result_list)
+
+    def test_upcoming_events_ordered_by_begin_ascending(self) -> None:
+        later = make_event(self.show, offset_days=10)
+        sooner = make_event(self.show, offset_days=2)
+        result = self._result_list("/mondmin/events/upcomingevent/")
+        self.assertEqual([e.pk for e in result], [sooner.pk, later.pk])
+
+    def test_past_events_ordered_by_begin_descending(self) -> None:
+        older = make_event(self.show, offset_days=-10)
+        recent = make_event(self.show, offset_days=-2)
+        result = self._result_list("/mondmin/events/pastevent/")
+        self.assertEqual([e.pk for e in result], [recent.pk, older.pk])
+
+    def test_past_events_paginated_25_per_page(self) -> None:
+        for i in range(30):
+            make_event(self.show, offset_days=-(i + 1))
+        response = self.client.get("/mondmin/events/pastevent/")
+        cl = response.context["cl"]
+        self.assertEqual(cl.result_count, 30)
+        self.assertEqual(len(cl.result_list), 25)
+
+    def test_past_events_count_query_skips_stats_subqueries(self) -> None:
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        make_payment(make_reservation(make_event(self.show, offset_days=-1)))
+        with CaptureQueriesContext(connection) as ctx:
+            self.client.get("/mondmin/events/pastevent/")
+        stats_queries = [
+            q["sql"] for q in ctx.captured_queries if "reservations_payment" in q["sql"]
+        ]
+        # Only the page query itself should touch payments, never the COUNT queries.
+        self.assertTrue(stats_queries)
+        for sql in stats_queries:
+            self.assertNotIn("COUNT(*)", sql)
+            self.assertNotIn('DISTINCT "events_event"', sql)
+
+
 # ---------------------------------------------------------------------------
 # PaymentAdmin confirmed_total display
 # ---------------------------------------------------------------------------

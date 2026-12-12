@@ -179,10 +179,13 @@ class EventAdmin(BaseEventAdmin):
 
 class UpcomingEventAdmin(BaseEventAdmin):
     list_filter = ["open_for_reservation"]
+    ordering = ["begin"]
 
 
 class PastEventAdmin(BaseEventAdmin):
     list_filter: list[str] = []
+    ordering = ["-begin"]
+    list_per_page = 25
 
 
 admin.site.register(Event, EventAdmin)
