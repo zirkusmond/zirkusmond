@@ -771,6 +771,10 @@ class PageViewMiddlewareTest(TestCase):
         self.client.get("/mondmin/")
         self.assertEqual(PageView.objects.count(), 0)
 
+    def test_skips_qr_scanner_paths(self) -> None:
+        self.client.get("/qr-scanner/get-events")
+        self.assertEqual(PageView.objects.count(), 0)
+
     def test_skips_stripe_webhook_path(self) -> None:
         self.client.post("/payments/webhook/stripe", HTTP_USER_AGENT="Stripe/1.0")
         self.assertEqual(PageView.objects.count(), 0)

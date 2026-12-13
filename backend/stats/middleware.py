@@ -7,14 +7,18 @@ from .models import PageView
 # Server-to-server callers that never represent a visitor looking at a page.
 _NON_PAGE_VIEW_PATHS = ("/payments/webhook/stripe",)
 
-# Scanner paths — block before recording PageView
-_SCANNER_PATH_PATTERNS = (
+# Internal (staff-only / non-visitor) areas that shouldn't count towards site stats.
+_INTERNAL_PATH_PREFIXES = ("/mondmin", "/static", "/media", "/qr-scanner")
+
+# Paths bots probe for on every site (WordPress, phpMyAdmin, leaked dotfiles...).
+# Block them before recording a PageView.
+_BOT_PROBE_PATH_PATTERNS = (
     re.compile(r"^/\.(?!well-known/)"),  # hidden files/dirs except /.well-known/
     re.compile(r"^/(proc|etc|sys)/"),  # pseudo-filesystem probes
     re.compile(r"\.(php|asp|aspx|jsp|cgi|cfm)$"),  # script extensions
 )
 
-_SCANNER_PATH_PREFIXES = (
+_BOT_PROBE_PATH_PREFIXES = (
     "/wp-admin",
     "/wp-login",
     "/xmlrpc",
@@ -30,11 +34,11 @@ def _truncate(value, field_name):
     return value[:max_length]
 
 
-def _is_scanner_path(path):
-    """Return True if path matches known scanner/bot patterns."""
-    if path.startswith(_SCANNER_PATH_PREFIXES):
+def _is_bot_probe_path(path):
+    """Return True if path matches known bot probe patterns."""
+    if path.startswith(_BOT_PROBE_PATH_PREFIXES):
         return True
-    return any(pattern.search(path) for pattern in _SCANNER_PATH_PATTERNS)
+    return any(pattern.search(path) for pattern in _BOT_PROBE_PATH_PATTERNS)
 
 
 class PageViewMiddleware:
@@ -47,13 +51,13 @@ class PageViewMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
 
-        if request.path.startswith(("/mondmin", "/static", "/media", "/api")):
+        if request.path.startswith(_INTERNAL_PATH_PREFIXES):
             return response
 
         if request.path in _NON_PAGE_VIEW_PATHS:
             return response
 
-        if _is_scanner_path(request.path):
+        if _is_bot_probe_path(request.path):
             return response
 
         # TanStack Router's hover/touch "intent" preloading fires a real loader
