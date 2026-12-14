@@ -53,3 +53,6 @@ docker-compose.local.yml
 #.claude
 .coverage
 .vscode
+
+# Private notes
+notes/
