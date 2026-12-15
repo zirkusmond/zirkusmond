@@ -67,8 +67,10 @@ const RouteComponent = () => {
         </SectionCard>
         <SectionDivider type="flower" />
         <Button asChild>
-          <Home />
-          <Link to="/">{t("button_back_to_home")}</Link>
+          <Link to="/">
+            <Home />
+            {t("button_back_to_home")}
+          </Link>
         </Button>
       </ContentSection>
     </PageContainer>

@@ -1,4 +1,6 @@
+import * as Sentry from "@sentry/tanstackstart-react";
 import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Home } from "lucide-react";
 
@@ -11,6 +13,13 @@ import { Button } from "#/components/ui/button";
 
 const ErrorPage = ({ error }: { error: unknown }) => {
   const { t } = useTranslation();
+
+  // Errors caught by the router's error boundary never reach Sentry's global
+  // handlers, so report them explicitly. No-op if Sentry isn't initialized
+  // (i.e. the user hasn't given cookie consent).
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
 
   return (
     <PageContainer>

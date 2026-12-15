@@ -83,7 +83,11 @@ export default function StripePaymentForm({
       if (error) {
         setErrorMessage(error.message ?? "An error occurred");
         setIsProcessing(false);
-        if (error.type !== "validation_error") {
+        // Declines (card_error, incl. failed 3-D Secure) and invalid input
+        // (validation_error) leave the PaymentIntent in `requires_payment_method`,
+        // so the customer can retry on this form — Stripe's message is already
+        // localized and user-facing. Anything else is unexpected: bail out.
+        if (error.type !== "card_error" && error.type !== "validation_error") {
           onError();
         }
       } else {
