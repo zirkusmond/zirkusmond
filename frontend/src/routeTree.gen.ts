@@ -24,6 +24,7 @@ import { Route as ReserveShowIdRouteImport } from './routes/reserve.$showId'
 import { Route as ShowsShowIdRouteImport } from './routes/shows_.$showId'
 import { Route as ReserveShowIdPaymentRouteImport } from './routes/reserve.$showId_.payment'
 import { Route as ShowsShowIdStatsRouteImport } from './routes/shows_.$showId_.stats'
+import { Route as ShowsShowIdStatsGuestListRouteImport } from './routes/shows_.$showId_.stats_.guest-list'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -100,6 +101,12 @@ const ShowsShowIdStatsRoute = ShowsShowIdStatsRouteImport.update({
   path: '/shows/$showId/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShowsShowIdStatsGuestListRoute =
+  ShowsShowIdStatsGuestListRouteImport.update({
+    id: '/shows_/$showId_/stats_/guest-list',
+    path: '/shows/$showId/stats/guest-list',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/shows/$showId': typeof ShowsShowIdRoute
   '/reserve/$showId/payment': typeof ReserveShowIdPaymentRoute
   '/shows/$showId/stats': typeof ShowsShowIdStatsRoute
+  '/shows/$showId/stats/guest-list': typeof ShowsShowIdStatsGuestListRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -134,6 +142,7 @@ export interface FileRoutesByTo {
   '/shows/$showId': typeof ShowsShowIdRoute
   '/reserve/$showId/payment': typeof ReserveShowIdPaymentRoute
   '/shows/$showId/stats': typeof ShowsShowIdStatsRoute
+  '/shows/$showId/stats/guest-list': typeof ShowsShowIdStatsGuestListRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,6 +161,7 @@ export interface FileRoutesById {
   '/shows_/$showId': typeof ShowsShowIdRoute
   '/reserve/$showId_/payment': typeof ReserveShowIdPaymentRoute
   '/shows_/$showId_/stats': typeof ShowsShowIdStatsRoute
+  '/shows_/$showId_/stats_/guest-list': typeof ShowsShowIdStatsGuestListRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/shows/$showId'
     | '/reserve/$showId/payment'
     | '/shows/$showId/stats'
+    | '/shows/$showId/stats/guest-list'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/shows/$showId'
     | '/reserve/$showId/payment'
     | '/shows/$showId/stats'
+    | '/shows/$showId/stats/guest-list'
   id:
     | '__root__'
     | '/'
@@ -205,6 +217,7 @@ export interface FileRouteTypes {
     | '/shows_/$showId'
     | '/reserve/$showId_/payment'
     | '/shows_/$showId_/stats'
+    | '/shows_/$showId_/stats_/guest-list'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -223,6 +236,7 @@ export interface RootRouteChildren {
   ShowsShowIdRoute: typeof ShowsShowIdRoute
   ReserveShowIdPaymentRoute: typeof ReserveShowIdPaymentRoute
   ShowsShowIdStatsRoute: typeof ShowsShowIdStatsRoute
+  ShowsShowIdStatsGuestListRoute: typeof ShowsShowIdStatsGuestListRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -332,6 +346,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShowsShowIdStatsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shows_/$showId_/stats_/guest-list': {
+      id: '/shows_/$showId_/stats_/guest-list'
+      path: '/shows/$showId/stats/guest-list'
+      fullPath: '/shows/$showId/stats/guest-list'
+      preLoaderRoute: typeof ShowsShowIdStatsGuestListRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -351,6 +372,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShowsShowIdRoute: ShowsShowIdRoute,
   ReserveShowIdPaymentRoute: ReserveShowIdPaymentRoute,
   ShowsShowIdStatsRoute: ShowsShowIdStatsRoute,
+  ShowsShowIdStatsGuestListRoute: ShowsShowIdStatsGuestListRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

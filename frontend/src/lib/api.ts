@@ -5,6 +5,7 @@ import {
   setResponseHeader,
 } from "@tanstack/react-start/server";
 
+import type { ShowStats } from "#/components/zirkusmond/show/ShowStatsTable";
 import type { ReservationDetail } from "#/interfaces/reservation.ts";
 import type {
   HomepageResponse,
@@ -156,6 +157,24 @@ export const showQueryOptions = (
       );
       return data.show;
     },
+  });
+
+/**
+ * Token-protected ticket sales stats for a show. Shared by the stats page and
+ * the guest-list form (which needs the show's events).
+ */
+export const showStatsQueryOptions = (
+  showId: string,
+  token: string,
+  opts?: { preload?: boolean },
+) =>
+  queryOptions({
+    queryKey: ["showStats", showId, token],
+    queryFn: () =>
+      fetchJson<ShowStats>(
+        `/shows/${showId}/stats?token=${encodeURIComponent(token)}`,
+        opts,
+      ),
   });
 
 export const reservationDetailQueryOptions = (reservationId: string) =>

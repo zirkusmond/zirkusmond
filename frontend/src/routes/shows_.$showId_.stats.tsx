@@ -1,13 +1,14 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { Link, createFileRoute, notFound } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { UserPlus } from "lucide-react";
 
+import { Button } from "#/components/ui/button.tsx";
 import ContentSection from "#/components/zirkusmond/general/ContentSection";
 import PageContainer from "#/components/zirkusmond/general/PageContainer";
 import PageHeader from "#/components/zirkusmond/general/PageHeader";
 import SectionCard from "#/components/zirkusmond/general/SectionCard";
 import ShowStatsTable from "#/components/zirkusmond/show/ShowStatsTable";
-import type { ShowStats } from "#/components/zirkusmond/show/ShowStatsTable";
-import { ApiError, fetchJson } from "#/lib/api.ts";
+import { ApiError, showStatsQueryOptions } from "#/lib/api.ts";
 
 interface ShowStatsSearch {
   token: string;
@@ -20,20 +21,6 @@ const validateShowStatsSearch = (
     token: typeof search.token === "string" ? search.token : "",
   };
 };
-
-const showStatsQueryOptions = (
-  showId: string,
-  token: string,
-  opts?: { preload?: boolean },
-) =>
-  queryOptions({
-    queryKey: ["showStats", showId, token],
-    queryFn: () =>
-      fetchJson<ShowStats>(
-        `/shows/${showId}/stats?token=${encodeURIComponent(token)}`,
-        opts,
-      ),
-  });
 
 const RouteComponent = () => {
   const { showId } = Route.useParams();
@@ -51,6 +38,18 @@ const RouteComponent = () => {
       <ContentSection className="text-white max-w-5xl mx-auto">
         <SectionCard>
           <ShowStatsTable stats={stats} />
+          <div className="mt-8 flex justify-center">
+            <Button asChild size={"sm"}>
+              <Link
+                to="/shows/$showId/stats/guest-list"
+                params={{ showId }}
+                search={{ token }}
+              >
+                <UserPlus />
+                Add guest list / reduced ticket
+              </Link>
+            </Button>
+          </div>
         </SectionCard>
       </ContentSection>
     </PageContainer>
