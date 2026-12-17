@@ -26,7 +26,7 @@ export interface GuestListSubmission {
 
 export const REDUCED_TICKET_PRICE = 10;
 const MIN_GUESTS = 1;
-const MAX_GUESTS = 10;
+const MAX_GUESTS = 5;
 
 const TICKET_TYPE_OPTIONS: { value: GuestListTicketType; label: string }[] = [
   { value: "guest_list", label: "Guest list (free)" },
@@ -76,6 +76,7 @@ const GuestListForm = ({
     events.length === 1 ? String(events[0].id) : "",
   );
   const [guests, setGuests] = useState<GuestListGuest[]>(() => [emptyGuest()]);
+  const [invitor, setInvitor] = useState(() => "");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -160,6 +161,13 @@ const GuestListForm = ({
       onChange: setGuestCount,
       min: MIN_GUESTS,
       max: MAX_GUESTS,
+    },
+    {
+      fieldType: FieldType.Text,
+      id: "inviter-name",
+      label: "Your name",
+      value: invitor,
+      onChange: (e) => setInvitor(e.target.value),
     },
   ];
 

@@ -23,8 +23,7 @@ const validateGuestListSearch = (
 
 // TODO: wire up to the backend endpoint once it exists.
 const submitGuestList = async (data: GuestListSubmission) => {
-  void data;
-  throw new Error("Adding guests is not available yet.");
+  console.log("DATA", data);
 };
 
 const RouteComponent = () => {
