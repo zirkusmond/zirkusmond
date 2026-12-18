@@ -46,7 +46,7 @@ const RouteComponent = () => {
                 search={{ token }}
               >
                 <UserPlus />
-                Add guest list / reduced ticket
+                Invite guests
               </Link>
             </Button>
           </div>
