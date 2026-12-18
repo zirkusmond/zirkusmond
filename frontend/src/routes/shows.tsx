@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/tanstackstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
@@ -17,6 +18,9 @@ const RouteComponent = () => {
 };
 
 export const Route = createFileRoute("/shows")({
+  onError: ({ error }) => {
+    if (typeof window === "undefined") Sentry.captureException(error);
+  },
   // TanStack Query: prefetch into the cache during SSR / navigation.
   loader: ({ context: { queryClient }, preload }) =>
     queryClient.query({

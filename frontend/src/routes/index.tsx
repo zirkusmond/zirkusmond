@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/tanstackstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
@@ -45,6 +46,9 @@ const App = () => {
 };
 
 export const Route = createFileRoute("/")({
+  onError: ({ error }) => {
+    if (typeof window === "undefined") Sentry.captureException(error);
+  },
   // TanStack Query: `query` (with staleTime: "static") fetches into the cache
   // unless the data is already there — the non-deprecated replacement for
   // `ensureQueryData`. On the server this runs during SSR and the result is

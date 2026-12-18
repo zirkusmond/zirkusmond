@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/tanstackstart-react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
@@ -54,6 +55,9 @@ const RouteComponent = () => {
 };
 
 export const Route = createFileRoute("/shows_/$showId_/stats_/guest-list")({
+  onError: ({ error }) => {
+    if (typeof window === "undefined") Sentry.captureException(error);
+  },
   validateSearch: validateGuestListSearch,
   loaderDeps: ({ search }) => ({ token: search.token }),
   loader: async ({ context: { queryClient }, params, deps, preload }) => {

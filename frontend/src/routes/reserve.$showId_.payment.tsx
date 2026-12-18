@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/tanstackstart-react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import PageContainer from "#/components/zirkusmond/general/PageContainer";
@@ -40,6 +41,9 @@ const RouteComponent = () => {
 };
 
 export const Route = createFileRoute("/reserve/$showId_/payment")({
+  onError: ({ error }) => {
+    if (typeof window === "undefined") Sentry.captureException(error);
+  },
   validateSearch: validatePaymentSearch,
   // validateSearch stays lenient/coercive; this is the single place that
   // decides whether the params are actually usable and redirects back to the

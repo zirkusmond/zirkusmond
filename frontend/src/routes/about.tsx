@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/tanstackstart-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
@@ -47,6 +48,9 @@ const About = () => {
 };
 
 export const Route = createFileRoute("/about")({
+  onError: ({ error }) => {
+    if (typeof window === "undefined") Sentry.captureException(error);
+  },
   loader: async ({ context: { queryClient } }) => {
     await queryClient.query({
       ...teamMembersQueryOptions(),

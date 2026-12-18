@@ -117,6 +117,7 @@ jobs:
           echo "CELERY_BROKER_URL=redis://prod_redis:6379/0" >> .env
           echo "CELERY_RESULT_BACKEND=redis://prod_redis:6379/0" >> .env
           echo "SENTRY_DSN_BACKEND=${{ secrets.SENTRY_DSN_BACKEND }}" >> .env
+          echo "SENTRY_DSN=${{ secrets.SENTRY_DSN_FRONTEND }}" >> .env
           echo "SENTRY_ORG=zirkusmond" >> .env
           echo "SENTRY_PROJECT=python-django" >> .env
           echo "SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}" >> .env

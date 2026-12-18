@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/tanstackstart-react";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { UserPlus } from "lucide-react";
@@ -57,6 +58,9 @@ const RouteComponent = () => {
 };
 
 export const Route = createFileRoute("/shows_/$showId_/stats")({
+  onError: ({ error }) => {
+    if (typeof window === "undefined") Sentry.captureException(error);
+  },
   validateSearch: validateShowStatsSearch,
   loaderDeps: ({ search }) => ({ token: search.token }),
   loader: async ({ context: { queryClient }, params, deps, preload }) => {

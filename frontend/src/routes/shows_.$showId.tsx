@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/tanstackstart-react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
@@ -69,6 +70,9 @@ const RouteComponent = () => {
 };
 
 export const Route = createFileRoute("/shows_/$showId")({
+  onError: ({ error }) => {
+    if (typeof window === "undefined") Sentry.captureException(error);
+  },
   // TanStack Query: prefetch the show into the cache during SSR / navigation.
   // The data is also returned so `head` can use it as loaderData; a 404 from
   // the API is translated into the router's notFound page.

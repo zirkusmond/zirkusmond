@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/tanstackstart-react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
@@ -21,6 +22,9 @@ const RouteComponent = () => {
 };
 
 export const Route = createFileRoute("/reserve/$showId")({
+  onError: ({ error }) => {
+    if (typeof window === "undefined") Sentry.captureException(error);
+  },
   // TanStack Query: same query as /shows/$showId, so a user coming from the
   // show page gets an instant render from cache; a 404 becomes notFound.
   loader: async ({ context: { queryClient }, params, preload }) => {
