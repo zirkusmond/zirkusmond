@@ -1,0 +1,25 @@
+# Mistral Vibe config for .github/workflows/sentry-autofix.yml.
+#
+# The agent reads untrusted Sentry data, so it may only read, search and edit files inside the
+# checkout: no shell, no web. Never run it with --auto-approve / --yolo: that skips the
+# outside_workdir check.
+enabled_tools = ["read_file", "edit", "write_file"]
+disabled_tools = ["bash", "run_typescript", "skill"]
+outside_workdir = "deny"
+
+enable_telemetry = false
+enable_update_checks = false
+enable_notifications = false
+
+[tools.read_file]
+permission = "always"
+
+[tools.edit]
+permission = "always"
+
+[tools.write_file]
+permission = "always"
+
+# Vibe still advertises bash when it is not in enabled_tools; make sure calls are refused.
+[tools.bash]
+permission = "never"
