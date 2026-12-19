@@ -73,6 +73,21 @@ GitHub Actions (`.github/workflows/tests.yml`) runs `uv run pytest` on the backe
 (`pre-commit install`) run `ruff --fix` + `ruff format` on the backend and basic
 whitespace/YAML/JSON/merge-conflict checks on every commit.
 
+### Sentry autofix
+
+`.github/workflows/sentry-autofix.yml` polls Sentry every 15 min and lets Mistral Vibe analyse one
+new or regressed issue per run. Fixable bugs become a GitHub issue + `autofix/*` branch + PR for
+manual review; everything else becomes a private `[autofix]` comment on the Sentry issue (which is
+also how processed issues are remembered). Logic and path rules are in
+`.github/scripts/sentry_autofix.py`, prompt and agent config in `.github/sentry-autofix/`.
+
+- The repo is public and Sentry events are untrusted: never log event data or agent output, never
+  give the agent shell access, and never run it with `--auto-approve`.
+- Fixes touching payments, access or personal data (`SENSITIVE_PATHS`) never get a public PR.
+- Needs the secrets `SENTRY_AUTOFIX_TOKEN` and `MISTRAL_API_KEY` and the variable `SENTRY_API_URL`.
+  Scheduled runs only happen while the variable `SENTRY_AUTOFIX_ENABLED` is `true`; manual runs
+  default to a dry run.
+
 ## Branching / deploys
 
 - Work off `main`. `staging` and `prod` are deploy branches driven by their own GitHub Actions
